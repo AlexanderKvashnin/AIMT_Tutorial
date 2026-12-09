@@ -3,6 +3,9 @@
 > **A complete beginner-friendly tutorial**
 > From basic statistics to neural networks on Materials Project data
 
+> **📓 Ready-to-run notebook**
+> All the code from this tutorial is collected in [`LAB_ML.ipynb`](LAB_ML.ipynb) in the same folder. Open it in Jupyter and run the cells **from top to bottom**. If you are new to Python, first look through [`Reminder_python.md`](../../Reminder_python.md).
+
 ---
 
 ## 📋 Table of Contents
@@ -26,6 +29,17 @@
 
 A **Jupyter Notebook** is an interactive environment where code is organized into "cells". You run a cell with `Shift + Enter`, and the output (a number, a table, a plot) appears right below the code. This makes it perfect for learning: you can change one line and immediately see how the result changes.
 
+### How to Run This Tutorial
+
+1. Install [Anaconda](https://www.anaconda.com/download) (recommended Python version: 3.10–3.12). It already contains Python, Jupyter and many libraries.
+2. Open **Anaconda Prompt** (Windows) or a terminal (macOS/Linux) and install the libraries (see below).
+3. Start Jupyter with the command `jupyter notebook` (or `jupyter lab`), then open `LAB_ML.ipynb`.
+4. Run the cells **in order, from top to bottom**. Later sections reuse variables created earlier (for example, `df_corr` from section 1.5 is used in sections 2, 3, 5 and 7). If you get a `NameError`, you most likely skipped a cell above.
+5. If something breaks, use **Kernel → Restart & Run All** to rerun everything from scratch.
+
+> **💡 Reading errors**
+> When a cell fails, Python prints a red "traceback". Read the **last line** first: it names the error type (`NameError`, `ValueError`, ...) and usually tells you the reason.
+
 ### Installing Libraries
 
 Open a terminal (or command prompt) and run:
@@ -43,8 +57,8 @@ pip install numpy pandas matplotlib seaborn scikit-learn xgboost mp-api matminer
 | `scikit-learn` | Main ML library (models, metrics, data prep) |
 | `xgboost` | Gradient boosting algorithm |
 | `mp-api` | Official API for Materials Project |
-| `matminer` | Feature generation for materials |
-| `pymatgen` | Working with crystal structures |
+| `matminer` | Feature generation and ready-made materials datasets |
+| `pymatgen` | Working with chemical compositions and crystal structures |
 | `scipy` | Scientific computing, statistics |
 
 > **💡 Tip**
@@ -306,7 +320,8 @@ print(f"  R2:   {r2_score(y_test, y_pred_lr):.4f}")
 
 # lin_reg.coef_ — array of coefficients (one per feature)
 # lin_reg.intercept_ — the bias term (b)
-print(f"  Coefficients: {dict(zip(X.columns, lin_reg.coef_.round(3)))}")
+# float(...) converts numpy numbers to plain Python numbers for nicer printing
+print(f"  Coefficients: { {col: round(float(c), 3) for col, c in zip(X.columns, lin_reg.coef_)} }")
 print(f"  Intercept: {lin_reg.intercept_:.3f}")
 ```
 
@@ -320,6 +335,11 @@ print(f"  Intercept: {lin_reg.intercept_:.3f}")
 | `lin_reg.fit(X_train, y_train)` | **Training**: the model finds coefficients on training data |
 | `y_pred_lr = lin_reg.predict(X_test)` | **Prediction**: applies the learned formula to new data |
 | `lin_reg.coef_` | Coefficients showing the contribution of each feature |
+
+**Expected output:** R2 ≈ 0.55, MAE ≈ 13 GPa.
+
+> **📝 Why is the electronegativity coefficient negative?**
+> Bulk modulus grows with electronegativity, yet the coefficient comes out **negative** (≈ −2.8). The reason is that the features are strongly correlated with each other (**multicollinearity**): almost all the information is already contained in `melting_T`. So do not read linear coefficients as "the effect of a feature" when the features are correlated.
 
 ### 2.2 Visualizing Predictions
 
@@ -447,6 +467,9 @@ plt.show()
 > - XGBoost builds trees **sequentially**, each correcting the errors of the previous one.
 > - On tabular data XGBoost is usually more accurate, but needs more careful tuning.
 
+> **📝 Why is Linear Regression not worse than the tree models here?**
+> We generated this dataset ourselves using **linear** formulas (section 1.5). Trees and boosting shine on complex nonlinear relationships; on linear data, a linear model is the right tool. Expected R2: Linear ≈ 0.55, Random Forest ≈ 0.52, XGBoost ≈ 0.47.
+
 ### 2.5 Neural Network (MLPRegressor)
 
 **Idea:** a Multi-Layer Perceptron (MLP) is a sequence of neuron layers.
@@ -549,6 +572,9 @@ print(f"IQR bounds: [{lower_bound:.1f}, {upper_bound:.1f}] GPa")
 print(f"Outliers detected by IQR: {len(outliers_iqr)}")
 ```
 
+> **📝 Note**
+> We added 20 outliers, but the IQR method finds **25**: five "normal" values from the edge of the distribution also fall outside the bounds. Any outlier rule is a compromise; the final decision to remove a point is always made by the researcher.
+
 ### 3.2 Outlier Detection with Z-score
 
 **Z-score** shows how many standard deviations a value is from the mean: `z = (x - mean) / std`.
@@ -615,7 +641,9 @@ print("Missing values per column:")
 print(df_missing.isnull().sum())
 
 # .isnull().mean() — fraction of missing values
-print(f"\nPercentage missing: {df_missing.isnull().mean().round(2) * 100}")
+# Multiply by 100 first, then round
+print("\nPercentage missing (%):")
+print((df_missing.isnull().mean() * 100).round(1))
 
 # --- Option 1: drop rows with any missing value ---
 df_dropped = df_missing.dropna()
@@ -695,12 +723,15 @@ export MP_API_KEY="your_key_here"
 set MP_API_KEY=your_key_here
 ```
 
-Or directly in Python:
+Or directly in Python (the simplest option for beginners) — this variable is used in sections 4.2 and 8.1:
 
 ```python
-import os
-os.environ["MP_API_KEY"] = "your_key_here"
+# Paste YOUR OWN key between the quotes (a 32-character string)
+MP_API_KEY = "your_key_here"
 ```
+
+> **⚠️ Warning**
+> Do not share notebooks or push them to GitHub with your real key inside. Remove the key before sharing.
 
 ### 4.2 Querying Elastic Properties
 
@@ -710,18 +741,21 @@ from mp_api.client import MPRester
 
 import pandas as pd
 
-# with MPRester() as mpr: opens a connection to the API.
-# It automatically reads the key from the MP_API_KEY environment variable.
-with MPRester() as mpr:
+# with MPRester(MP_API_KEY) as mpr: opens a connection to the API using your key
+# (MP_API_KEY is defined in section 4.1).
+with MPRester(MP_API_KEY) as mpr:
 
     # .materials.elasticity.search(...) — searches for materials with elastic properties.
     # k_vrh=(50, 300) — bulk modulus (Voigt-Reuss-Hill average) in 50-300 GPa range
     # g_vrh=(20, 200) — shear modulus in 20-200 GPa range
+    # fields=[...] — download only the fields we need (much faster)
     docs = mpr.materials.elasticity.search(
         k_vrh=(50, 300),
         g_vrh=(20, 200),
         num_chunks=1,
-        chunk_size=200
+        chunk_size=200,
+        fields=['material_id', 'formula_pretty', 'bulk_modulus',
+                'shear_modulus', 'homogeneous_poisson', 'density'],
     )
 
 print(f"Retrieved {len(docs)} elasticity records")
@@ -731,12 +765,16 @@ records = []
 
 # Loop over each document in the results
 for doc in docs:
+    # Skip records without elastic moduli
+    if doc.bulk_modulus is None or doc.shear_modulus is None:
+        continue
     records.append({
-        'material_id': doc.material_id,           # Material ID, e.g., "mp-149"
-        'formula': doc.formula_pretty,             # Formula, e.g., "SiO2"
-        'bulk_modulus_vrh': doc.k_vrh,             # Bulk modulus (VRH average)
-        'shear_modulus_vrh': doc.g_vrh,            # Shear modulus (VRH)
-        'poisson_ratio': doc.poisson_ratio,        # Poisson's ratio
+        'material_id': str(doc.material_id),        # Material ID, e.g., "mp-149"
+        'formula': doc.formula_pretty,              # Formula, e.g., "SiO2"
+        'bulk_modulus_vrh': doc.bulk_modulus.vrh,   # Bulk modulus (VRH average), GPa
+        'shear_modulus_vrh': doc.shear_modulus.vrh, # Shear modulus (VRH average), GPa
+        'poisson_ratio': doc.homogeneous_poisson,   # Poisson's ratio
+        'density': doc.density,                     # Density, g/cm^3
     })
 
 # Convert the list of dictionaries into a DataFrame
@@ -754,42 +792,43 @@ print(df_mp.describe())
 
 ### 4.3 Available Elastic Fields in Materials Project
 
-| Field | Description |
-|---|---|
-| `k_vrh` | Bulk modulus (Voigt-Reuss-Hill average) |
-| `k_voigt` | Bulk modulus by Voigt (upper bound) |
-| `k_reuss` | Bulk modulus by Reuss (lower bound) |
-| `g_vrh` | Shear modulus (VRH average) |
-| `g_voigt` | Shear modulus by Voigt |
-| `g_reuss` | Shear modulus by Reuss |
-| `poisson_ratio` | Poisson's ratio |
-| `universal_anisotropy` | Universal anisotropy |
-| `homogeneous_poisson` | Homogeneous Poisson's ratio |
-| `elastic_tensor` | Full elastic tensor (6x6) |
+In the current `mp-api`, the moduli are stored as small objects with `.voigt`, `.reuss` and `.vrh` values. Note that **search filters** and **document fields** have different names:
 
-### 4.4 Alternative: Matbench
+| How to read it from a document | Filter name in `search(...)` | Description |
+|---|---|---|
+| `doc.bulk_modulus.vrh` | `k_vrh` | Bulk modulus (Voigt-Reuss-Hill average) |
+| `doc.bulk_modulus.voigt` | `k_voigt` | Bulk modulus by Voigt (upper bound) |
+| `doc.bulk_modulus.reuss` | `k_reuss` | Bulk modulus by Reuss (lower bound) |
+| `doc.shear_modulus.vrh` | `g_vrh` | Shear modulus (VRH average) |
+| `doc.shear_modulus.voigt` | `g_voigt` | Shear modulus by Voigt |
+| `doc.shear_modulus.reuss` | `g_reuss` | Shear modulus by Reuss |
+| `doc.homogeneous_poisson` | `poisson_ratio` | Poisson's ratio |
+| `doc.universal_anisotropy` | `elastic_anisotropy` | Universal anisotropy index |
+| `doc.young_modulus` | — | Young's modulus |
+| `doc.elastic_tensor` | — | Full elastic tensor (6x6) |
+| `doc.density`, `doc.formula_pretty`, `doc.material_id` | — | Density, formula, ID |
 
-**Matbench** is a standardized set of benchmarks for ML in materials science.
+> **⚠️ Warning**
+> Older tutorials use `doc.k_vrh`, `doc.g_vrh`, `doc.poisson_ratio`. These attributes **no longer exist** and raise `AttributeError`.
 
-```bash
-pip install matbench
-```
+### 4.4 Alternative: Ready-Made Datasets (matminer, Matbench)
+
+**Matbench** is a standardized set of benchmarks for ML in materials science. The `matbench` package itself does not install on modern Python versions, but all its datasets (and many others) can be loaded with `matminer` — **no API key needed**.
 
 ```python
-from matbench.bench import MatbenchBenchmark
+from matminer.datasets import load_dataset
 
-# autoload=False — do not load all datasets immediately (they are large)
-mb = MatbenchBenchmark(autoload=False)
+# elastic_tensor_2015: 1181 materials from Materials Project with elastic properties (~1 MB)
+df_elastic = load_dataset("elastic_tensor_2015")
+print(df_elastic.shape)
+print(df_elastic[['formula', 'K_VRH', 'G_VRH', 'poisson_ratio']].head())
 
-# Loop over all tasks
-for task in mb.tasks:
-    task.load()   # loads the task data
-    print(f"Task: {task.metadata.name}")
-    print(f"  Target: {task.metadata.target}")
-    print(f"  Input type: {task.metadata.input_type}")
-    print(f"  Number of samples: {task.metadata.n_samples}")
-    print()
+# A Matbench task can be loaded the same way, e.g. (about 10,000 structures, larger download):
+# df_gvrh = load_dataset("matbench_log_gvrh")
 ```
+
+> **💡 Tip**
+> Use this dataset if you cannot get a Materials Project API key: it contains the same quantities (`K_VRH` — bulk modulus, `G_VRH` — shear modulus).
 
 ---
 
@@ -838,6 +877,8 @@ from sklearn.pipeline import Pipeline
 # Benefit: when calling .fit(X_train), the scaler is automatically fitted and applied,
 # and .predict(X_test) applies the same scaler to the test set.
 # This protects against data leakage!
+# Note: tree models (Random Forest, XGBoost) do not need scaling — it neither helps nor hurts them.
+# We keep the scaler everywhere just to make the code uniform.
 models = {
     'Linear Regression': Pipeline([
         ('scaler', StandardScaler()),                # step 1: scaling
@@ -893,9 +934,10 @@ best_model_name = results_df['R2'].idxmax()
 best_model = models[best_model_name]
 
 # IMPORTANT: before the final test, retrain on train + val
-# np.vstack() stacks arrays vertically (row-wise).
-# np.ravel() flattens a 2D array into 1D.
-best_model.fit(np.vstack([X_train, X_val]), np.vstack([y_train, y_val]).ravel())
+# np.vstack() stacks 2D arrays (feature matrices) vertically (row-wise).
+# np.concatenate() joins 1D arrays (targets) end to end.
+# (np.vstack does NOT work for 1D arrays of different lengths: 300 and 100 here.)
+best_model.fit(np.vstack([X_train, X_val]), np.concatenate([y_train, y_val]))
 
 # Test prediction
 y_test_pred = best_model.predict(X_test)
@@ -993,14 +1035,14 @@ input_y = [3, 2, 1]
 for x, y, label in zip(input_x, input_y, inputs):
     circle = plt.Circle((x, y), 0.25, color='lightblue', ec='black', zorder=3)
     ax.add_patch(circle)
-    ax.text(x, y, label, ha='center', va='center', fontsize=9, zorder=4)
+    ax.text(x, y, label, ha='center', va='center', fontsize=7.5, zorder=4)
 
 # Hidden layer
 hidden_y = [2.8, 2.0, 1.2]
 for y in hidden_y:
     circle = plt.Circle((2, y), 0.25, color='lightgreen', ec='black', zorder=3)
     ax.add_patch(circle)
-    ax.text(2, y, 'S', ha='center', va='center', fontsize=14, zorder=4)
+    ax.text(2, y, r'$\sigma$', ha='center', va='center', fontsize=14, zorder=4)   # sigma = activation function
 
 # Output neuron
 circle = plt.Circle((4, 2.0), 0.3, color='salmon', ec='black', zorder=3)
@@ -1035,22 +1077,34 @@ plt.show()
 ### 7.4 Effect of Model Complexity
 
 ```python
-# Different architectures: from simple to complex
-hidden_sizes = [(), (10,), (50,), (50, 25), (100, 50, 25)]
+import warnings
+from sklearn.exceptions import ConvergenceWarning
+warnings.filterwarnings('ignore', category=ConvergenceWarning)   # hide technical warnings
+
+# IMPORTANT: X_train, X_val, y_train, y_val here come from section 5.1 (300/100 samples).
+# The scaler from section 2.5 was fitted on a different split (400 samples),
+# so we fit a new scaler on the current X_train.
+scaler_nn = StandardScaler().fit(X_train)
+X_train_s = scaler_nn.transform(X_train)
+X_val_s = scaler_nn.transform(X_val)
+
+# Different architectures: from simple to very complex
+hidden_sizes = [(), (10,), (50,), (50, 25), (100, 50, 25), (256, 256, 256)]
 train_losses = []
 val_losses = []
 
 for hs in hidden_sizes:
     # () means a network without hidden layers (only input -> output)
-    mlp = MLPRegressor(hidden_layer_sizes=hs, max_iter=1000,
-                       early_stopping=True, random_state=42)
-    mlp.fit(X_train_scaled, y_train)
+    # early_stopping=False and learning_rate_init=0.01 let every network train to the end
+    mlp = MLPRegressor(hidden_layer_sizes=hs, max_iter=5000, learning_rate_init=0.01,
+                       early_stopping=False, random_state=42)
+    mlp.fit(X_train_s, y_train)
 
     # MSE on training
-    train_losses.append(mean_squared_error(y_train, mlp.predict(X_train_scaled)))
+    train_losses.append(mean_squared_error(y_train, mlp.predict(X_train_s)))
 
     # MSE on validation
-    val_losses.append(mean_squared_error(y_val, mlp.predict(scaler.transform(X_val))))
+    val_losses.append(mean_squared_error(y_val, mlp.predict(X_val_s)))
 
 # Labels for the X-axis
 x_labels = [str(hs) if hs else 'No hidden' for hs in hidden_sizes]
@@ -1061,7 +1115,8 @@ plt.figure(figsize=(10, 5))
 plt.bar(x_pos - 0.15, train_losses, width=0.3, label='Train MSE')
 plt.bar(x_pos + 0.15, val_losses, width=0.3, label='Validation MSE')
 plt.xticks(x_pos, x_labels, rotation=15)
-plt.ylabel('MSE (GPa^2)')
+plt.yscale('log')   # log scale: the errors differ by an order of magnitude
+plt.ylabel('MSE (GPa^2), log scale')
 plt.title('Model Complexity vs Error')
 plt.legend()
 plt.tight_layout()
@@ -1074,6 +1129,14 @@ plt.show()
 - A too-complex network -> **overfitting** (high variance): train error is low, val error is high
 - The optimum is where the val error is minimal
 
+**Expected result:**
+
+| Network | Train MSE | Val MSE | Interpretation |
+|---|---|---|---|
+| No hidden | ≈ 2090 | ≈ 2025 | Underfitting: too simple |
+| (10,) … (50, 25) | ≈ 250 | ≈ 305 | Good balance |
+| (100, 50, 25), (256, 256, 256) | ≈ 230–240 | ≈ 320–340 | Overfitting starts: train error drops, val error grows |
+
 ---
 
 ## 🔬 8. Full Workflow on Materials Project Data
@@ -1085,53 +1148,111 @@ from mp_api.client import MPRester
 import pandas as pd
 import numpy as np
 
-with MPRester() as mpr:
+# MP_API_KEY is your personal key from section 4.1
+with MPRester(MP_API_KEY) as mpr:
     # Search for materials with reasonable elastic properties
     docs = mpr.materials.elasticity.search(
         k_vrh=(10, 400),      # bulk modulus 10-400 GPa
         g_vrh=(5, 250),       # shear modulus 5-250 GPa
         num_chunks=5,         # 5 requests
-        chunk_size=500        # 500 results each
+        chunk_size=500,       # 500 results each
+        fields=['material_id', 'formula_pretty', 'bulk_modulus',
+                'shear_modulus', 'homogeneous_poisson', 'density'],
     )
 
 # Collect the required fields
 data = []
 for doc in docs:
+    if doc.bulk_modulus is None or doc.shear_modulus is None:
+        continue
     data.append({
-        'material_id': doc.material_id,
+        'material_id': str(doc.material_id),
         'formula': doc.formula_pretty,
-        'bulk_modulus': doc.k_vrh,
-        'shear_modulus': doc.g_vrh,
-        'poisson_ratio': doc.poisson_ratio,
+        'bulk_modulus': doc.bulk_modulus.vrh,
+        'shear_modulus': doc.shear_modulus.vrh,
+        'poisson_ratio': doc.homogeneous_poisson,
+        'density': doc.density,
     })
 
 df_mp = pd.DataFrame(data)
 print(f"Downloaded {len(df_mp)} materials")
-print(df_mp[['bulk_modulus', 'shear_modulus', 'poisson_ratio']].describe())
+print(df_mp[['bulk_modulus', 'shear_modulus', 'poisson_ratio', 'density']].describe())
 
-# Drop rows with missing target values
-df_mp = df_mp.dropna(subset=['bulk_modulus', 'shear_modulus'])
+# Drop rows with missing values
+df_mp = df_mp.dropna(subset=['formula', 'bulk_modulus', 'shear_modulus', 'density']).reset_index(drop=True)
 print(f"After cleaning: {len(df_mp)} materials")
+```
+
+> **💡 No API key?**
+> You can run sections 8.2–8.4 on the ready-made dataset from section 4.4 instead. Run this cell **instead of** the one above:
+
+```python
+from matminer.datasets import load_dataset
+
+raw = load_dataset("elastic_tensor_2015")
+df_mp = pd.DataFrame({
+    'material_id': raw['material_id'],
+    'formula': raw['formula'],
+    'bulk_modulus': raw['K_VRH'],
+    'shear_modulus': raw['G_VRH'],
+    'poisson_ratio': raw['poisson_ratio'],
+    'density': [structure.density for structure in raw['structure']],   # density from the crystal structure
+})
+print(f"Loaded {len(df_mp)} materials")
 ```
 
 ### 8.2 Feature Generation from Composition
 
+A model can only learn from features that are **physically related** to the target. Here we compute simple descriptors directly from the chemical formula with `pymatgen`: average electronegativity, electronegativity range, average atomic radius, average atomic mass, number of elements — plus the density from Materials Project.
+
+> **⚠️ Warning**
+> Never use random numbers as features: a model trained on them learns nothing (R2 ≈ 0 or negative), no matter how good the algorithm is.
+
 > **📝 Note**
-> In a real workflow you would use `matminer` to automatically generate hundreds of descriptors from chemical formulas. Here, for simplicity, we use synthetic numeric features.
+> In a real workflow you would use `matminer` to automatically generate hundreds of such descriptors from chemical formulas.
 
 ```python
-np.random.seed(42)
-n = len(df_mp)
+from pymatgen.core import Composition
 
-# Synthetic features (in reality — from matminer)
-df_mp['avg_atomic_radius'] = np.random.uniform(1.0, 2.2, n)
-df_mp['avg_electronegativity'] = np.random.uniform(1.5, 3.5, n)
-df_mp['n_elements'] = np.random.randint(1, 4, n)
+def composition_features(formula):
+    """Compute a few simple descriptors from a chemical formula."""
+    comp = Composition(formula)
+    # fractional_composition: atomic fractions, e.g. Al2O3 -> Al 0.4, O 0.6
+    fractions = comp.fractional_composition
+    en, radius, mass, w = [], [], [], []
+    for element, frac in fractions.items():
+        en.append(element.X)                       # Pauling electronegativity
+        radius.append(element.atomic_radius)       # atomic radius, Angstrom
+        mass.append(float(element.atomic_mass))    # atomic mass, amu
+        w.append(frac)                             # atomic fraction (weight)
+    en, radius, mass, w = [np.array(a, dtype=float) for a in (en, radius, mass, w)]
+    return {
+        'avg_electronegativity': np.sum(w * en),     # weighted average
+        'range_electronegativity': en.max() - en.min(),
+        'avg_atomic_radius': np.sum(w * radius),
+        'avg_atomic_mass': np.sum(w * mass),
+        'n_elements': len(w),
+    }
+
+# Try it on one example
+print("Al2O3 ->", {k: round(float(v), 3) for k, v in composition_features('Al2O3').items()})
+
+# Apply the function to every formula; skip formulas that cannot be parsed
+features = []
+for formula in df_mp['formula']:
+    try:
+        features.append(composition_features(formula))
+    except Exception:
+        features.append({})
+
+# pd.concat(..., axis=1) glues the tables side by side; dropna() removes incomplete rows
+df_feat = pd.concat([df_mp, pd.DataFrame(features)], axis=1).dropna()
 
 # Define features and target
-feature_cols = ['avg_atomic_radius', 'avg_electronegativity', 'n_elements']
-X_mp = df_mp[feature_cols].values      # feature matrix
-y_mp = df_mp['shear_modulus'].values   # target vector (shear modulus)
+feature_cols = ['avg_electronegativity', 'range_electronegativity', 'avg_atomic_radius',
+                'avg_atomic_mass', 'n_elements', 'density']
+X_mp = df_feat[feature_cols].values      # feature matrix
+y_mp = df_feat['shear_modulus'].values   # target vector (shear modulus)
 
 print(f"Feature matrix shape: {X_mp.shape}")
 print(f"Target shape: {y_mp.shape}")
@@ -1221,6 +1342,8 @@ print(f"MAE:  {mean_absolute_error(y_test_mp, y_test_pred_mp):.3f} GPa")
 print(f"RMSE: {np.sqrt(mean_squared_error(y_test_mp, y_test_pred_mp)):.3f} GPa")
 print(f"R2:   {r2_score(y_test_mp, y_test_pred_mp):.4f}")
 ```
+
+**Expected output** (on the 1181-material dataset from section 4.4; with live Materials Project data the numbers will differ slightly): tree models are best, XGBoost reaches R2 ≈ 0.68 on the test set, linear models ≈ 0.53.
 
 ### 8.4 Comparing All Models on the Test Set
 
