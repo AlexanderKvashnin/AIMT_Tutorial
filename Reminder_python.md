@@ -1,5 +1,7 @@
 # Part II — Python
 
+> This is the second part of the beginner's reminder. Part I (the Linux command line) is in [`Reminder_linux.md`](Reminder_linux.md). The laboratory works that use this material are [`ML/LAB_ML`](ML/LAB_ML/LAB_ML.md) and [`ML/LAB_data_analysis`](ML/LAB_data_analysis/LAB_data_analysis.md).
+
 ## 0. Why Python?
 
 Python is the standard language for data analysis, machine learning, automation and scripting. Its strengths:
@@ -108,7 +110,10 @@ s = {1, 2, 3, 3, 3}
 print(s)                         # {1, 2, 3}
 s.add(4)
 s.discard(2)
-a & b, a | b, a - b              # intersection, union, difference
+
+a = {1, 2, 3}
+b = {2, 3, 4}
+print(a & b, a | b, a - b)       # intersection {2, 3}, union {1, 2, 3, 4}, difference {1}
 ```
 
 ### List comprehensions — Python's superpower
@@ -411,8 +416,10 @@ from sklearn.model_selection import train_test_split
 from sklearn.linear_model import LinearRegression
 from sklearn.metrics import mean_absolute_error, r2_score
 
-# 1. Load data
-df = pd.read_csv("train_hardness.txt", sep="\t")
+# 1. Load data (the file is in ML/LAB_data_analysis/).
+#    Columns are separated by a mix of spaces and tabs, so we use sep=r"\s+"
+#    ("one or more whitespace characters"), not sep="\t".
+df = pd.read_csv("train_hardness.txt", sep=r"\s+")
 
 # 2. Prepare features and target
 X = df.drop(columns=["materials", "Hardness"])

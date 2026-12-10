@@ -2,6 +2,10 @@
 
 A sequential, example-driven guide to the commands you will actually use every day. Read top-to-bottom for a coherent tutorial, or jump to a section for a quick lookup.
 
+> Part I (Linux) is in this file. Part II (Python) is in [`Reminder_python.md`](Reminder_python.md).
+>
+> 💡 **On Windows?** The commands below work in the Linux terminal, in macOS Terminal, in WSL (Windows Subsystem for Linux) and in Git Bash. The classic Windows Command Prompt uses different commands (for example `dir` instead of `ls`).
+
 ---
 
 # Part I — Linux
@@ -263,8 +267,34 @@ uname -a                         # system info
 | Situation | Command |
 |---|---|
 | A process is stuck | `Ctrl+C` |
-| Need to cancel a running command in nano | `Ctrl+X` → `N` |
+| Want to exit nano without saving | `Ctrl+X` → `N` |
 | Accidentally opened vim, can't escape | `Esc` `:q!` `Enter` |
 | Terminal output flooded | `Ctrl+L` (clear) or `clear` |
 | Don't know how to use a command | `man command` or `command --help` |
+
+---
+
+## 13. Putting It Together: Starting a Lab of This Course
+
+```bash
+# 1. Download the course repository (only the first time)
+git clone https://github.com/AlexanderKvashnin/AIMT_Tutorial.git
+
+# 2. Go to the folder of the lab
+cd AIMT_Tutorial/ML/LAB_data_analysis
+ls                                   # LAB_data_analysis.ipynb  LAB_data_analysis.md  train_hardness.txt
+
+# 3. Have a quick look at the data file
+head -5 train_hardness.txt           # first 5 lines
+wc -l train_hardness.txt             # number of lines (header + 61 materials = 62)
+
+# 4. Install the libraries (once) and start Jupyter
+pip install pandas numpy scipy seaborn matplotlib scikit-learn xgboost shap
+jupyter notebook                     # opens the browser; click on the .ipynb file
+
+# 5. Later: get the newest version of the course materials
+cd ~/AIMT_Tutorial && git pull
+```
+
+To stop Jupyter, return to the terminal and press `Ctrl+C`.
 
