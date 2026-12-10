@@ -1,0 +1,53 @@
+ &control
+    calculation  = 'bands'
+    restart_mode = 'from_scratch'
+    pseudo_dir   = './'
+    outdir       = './'
+    prefix       = 'C'
+    verbosity    = 'high'
+ /
+ &system
+    ibrav     = 0
+    nat       = 8
+    ntyp      = 1
+    ecutwfc   = 60.0        ! the same cutoff in scf, nscf and bands (see LAB #1)
+    occupations = 'fixed'
+    nbnd      = 24          ! 16 occupied (32 valence electrons) + 8 empty bands
+ /
+ &electrons
+    conv_thr    = 1.0d-10
+    mixing_beta = 0.3
+    diagonalization = 'cg'  ! robust diagonalization (Davidson may give a spurious state with USPP in nscf)
+ /
+ATOMIC_SPECIES
+C 12.011 C.pbe-n-rrkjus_psl.1.0.0.UPF
+
+ATOMIC_POSITIONS {crystal}
+C 0.250000 0.750000 0.250000
+C 0.000000 0.000000 0.500000
+C 0.250000 0.250000 0.750000
+C 0.000000 0.500000 0.000000
+C 0.750000 0.750000 0.750000
+C 0.500000 0.000000 0.000000
+C 0.750000 0.250000 0.250000
+C 0.500000 0.500000 0.500000
+
+! Relaxed lattice parameter from LAB #1 (OPT/output.opt)
+CELL_PARAMETERS {Angstrom}
+3.570386858 0.000000000 0.000000000
+0.000000000 3.570386858 0.000000000
+0.000000000 0.000000000 3.570386858
+
+! Path through the high-symmetry points of the SIMPLE CUBIC Brillouin zone
+! (our cell is the 8-atom cubic cell, so the BZ is simple cubic, not fcc!)
+! coordinates are in units of the reciprocal lattice vectors (crystal_b)
+K_POINTS {crystal_b}
+8
+  0.000 0.000 0.000  30  ! G
+  0.500 0.000 0.000  30  ! X
+  0.500 0.500 0.000  20  ! M
+  0.000 0.000 0.000  40  ! G
+  0.500 0.500 0.500  30  ! R
+  0.500 0.000 0.000   1  ! X  (jump X|M: no points between them)
+  0.500 0.500 0.000  20  ! M
+  0.500 0.500 0.500   1  ! R

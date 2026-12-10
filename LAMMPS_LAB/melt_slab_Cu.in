@@ -1,0 +1,36 @@
+# melt_slab_Cu.in - melting of a Cu slab with two free (001) surfaces (MEAM)
+units           metal
+dimension       3
+boundary        p p s
+atom_style      atomic
+timestep        0.002
+
+lattice         fcc 3.615
+region          box block 0 8 0 8 0 20
+create_box      1 box
+create_atoms    1 box
+
+pair_style      meam
+pair_coeff      * * library.meam Cu Cu.meam Cu
+
+neighbor        0.3 bin
+neigh_modify    delay 10
+
+thermo          1000
+thermo_style    custom step temp pe ke etotal press vol
+
+compute         mype all pe
+compute         mytemp all temp
+fix             myout all ave/time 1 1 100 c_mytemp c_mype file melt_slab_Cu.txt
+
+# zero stress in the slab plane (x, y); z is the free (shrink-wrapped) direction
+velocity        all create 300.0 12345 dist gaussian mom yes rot yes
+fix             npt_heat all npt temp 300.0 2000.0 0.1 x 0.0 0.0 1.0 y 0.0 0.0 1.0 couple xy
+run             500000
+unfix           npt_heat
+
+fix             npt_cool all npt temp 2000.0 300.0 0.1 x 0.0 0.0 1.0 y 0.0 0.0 1.0 couple xy
+run             500000
+unfix           npt_cool
+
+write_data      final_slab_Cu.data

@@ -1,0 +1,81 @@
+#!/bin/bash
+#SBATCH -J mech                # job name           (these #SBATCH lines are used only on a
+#SBATCH -o job.%j.out          # stdout file          cluster with the SLURM scheduler:
+#SBATCH -N 1                   # number of nodes      "sbatch job"; on your own computer
+#SBATCH -n 4                   # number of MPI tasks  just run "bash job")
+#SBATCH -t 02:00:00            # wall time (hh:mm:ss)
+
+# module load mpi/intel qe/7.6   # on a cluster: load MPI and Quantum ESPRESSO modules
+
+NP=${NP:-4}                     # number of CPU cores; change it or run "NP=2 bash job"
+RUN="mpirun -np $NP"            # use RUN="" to run in serial mode
+
+DIR=$(pwd)                      # working directory = the folder from which you run the script
+cd $DIR
+
+A0=3.570386858                   # relaxed lattice parameter (Angstrom) from LAB #1 (OPT/output.opt)
+
+for i in 0990 0995 1000 1005 1010
+do
+
+# lattice parameter along x for the strain  eps = i/1000 - 1
+A=$(echo "scale=10; $i/1000*$A0" | bc);
+
+cat << EOF2 > $DIR/input.relax.$i
+ &control
+    calculation  = 'relax'
+    restart_mode = 'from_scratch'
+    pseudo_dir   = './'
+    outdir       = './'
+    prefix = 'C'
+    forc_conv_thr=1.0d-4
+    etot_conv_thr=1.0d-5
+    nstep=100
+    tstress=.true.
+ /
+ &system
+    ibrav=0
+    nat=8
+    ntyp=1
+    ecutwfc=60.0
+    occupations = 'smearing'
+    degauss=0.05
+ /
+ &electrons
+    conv_thr = 1d-12,
+    mixing_beta=0.3,
+    electron_maxstep = 100
+ /
+&IONS
+  ion_dynamics='bfgs',
+  pot_extrapolation = "first_order",
+ /
+
+ATOMIC_SPECIES
+C 12 C.pbe-n-rrkjus_psl.1.0.0.UPF
+
+ATOMIC_POSITIONS {crystal}
+C 0.250000 0.750000 0.250000
+C 0.000000 0.000000 0.500000
+C 0.250000 0.250000 0.750000
+C 0.000000 0.500000 0.000000
+C 0.750000 0.750000 0.750000
+C 0.500000 0.000000 0.000000
+C 0.750000 0.250000 0.250000
+C 0.500000 0.500000 0.500000
+
+! x is strained, y and z are kept at the RELAXED value A0
+CELL_PARAMETERS {Angstrom}
+$A 0.000000 0.000000
+0.000000 $A0 0.000000
+0.000000 0.000000 $A0
+
+K_POINTS {automatic}
+  8 8 8 1 1 1
+EOF2
+
+$RUN pw.x -in input.relax.${i} | tee output.relax.${i}
+
+done
+
+sh get_data.sh                  # collect stresses into data.c11, data.c12, data.c13, data.cell

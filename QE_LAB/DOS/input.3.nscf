@@ -1,0 +1,42 @@
+ &control
+    calculation  = 'nscf'
+    restart_mode = 'from_scratch'
+    pseudo_dir   = './'
+    outdir       = './'
+    prefix       = 'C'
+    verbosity    = 'high'
+ /
+ &system
+    ibrav     = 0
+    nat       = 8
+    ntyp      = 1
+    ecutwfc   = 60.0        ! the same cutoff in scf, nscf and bands (see LAB #1)
+    occupations = 'tetrahedra'
+    nbnd      = 24          ! 16 occupied (32 valence electrons) + 8 empty bands
+ /
+ &electrons
+    conv_thr    = 1.0d-10
+    mixing_beta = 0.3
+    diagonalization = 'cg'  ! robust diagonalization (Davidson may give a spurious state with USPP in nscf)
+ /
+ATOMIC_SPECIES
+C 12.011 C.pbe-n-rrkjus_psl.1.0.0.UPF
+
+ATOMIC_POSITIONS {crystal}
+C 0.250000 0.750000 0.250000
+C 0.000000 0.000000 0.500000
+C 0.250000 0.250000 0.750000
+C 0.000000 0.500000 0.000000
+C 0.750000 0.750000 0.750000
+C 0.500000 0.000000 0.000000
+C 0.750000 0.250000 0.250000
+C 0.500000 0.500000 0.500000
+
+! Relaxed lattice parameter from LAB #1 (OPT/output.opt)
+CELL_PARAMETERS {Angstrom}
+3.570386858 0.000000000 0.000000000
+0.000000000 3.570386858 0.000000000
+0.000000000 0.000000000 3.570386858
+
+K_POINTS {automatic}
+  16 16 16 0 0 0

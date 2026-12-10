@@ -1,0 +1,37 @@
+ &control
+    calculation  = 'scf'
+    prefix       = 'C_60_8'
+    pseudo_dir   = '../'   ! the UPF file is in the OPT folder
+    outdir       = './tmp'
+    tstress      = .true.
+    tprnfor      = .true.
+ /
+ &system
+    ibrav=0
+    nat=8
+    ntyp=1
+    ecutwfc=60
+    occupations = 'smearing'
+    degauss=0.05
+ /
+ &electrons
+    conv_thr = 1d-10
+    mixing_beta=0.3
+ /
+ATOMIC_SPECIES
+C 12 C.pbe-n-rrkjus_psl.1.0.0.UPF
+ATOMIC_POSITIONS {crystal}
+C 0.250000 0.750000 0.250000
+C 0.000000 0.000000 0.500000
+C 0.250000 0.250000 0.750000
+C 0.000000 0.500000 0.000000
+C 0.750000 0.750000 0.750000
+C 0.500000 0.000000 0.000000
+C 0.750000 0.250000 0.250000
+C 0.500000 0.500000 0.500000
+CELL_PARAMETERS {Angstrom}
+3.570400 0.000000 0.000000
+0.000000 3.570400 0.000000
+0.000000 0.000000 3.570400
+K_POINTS {automatic}
+  8 8 8 1 1 1

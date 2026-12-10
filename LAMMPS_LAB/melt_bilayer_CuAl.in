@@ -1,0 +1,72 @@
+# ============================================================
+# melt_bilayer_CuAl.in - Melting hysteresis of a Cu/Al bilayer
+# ============================================================
+units           metal
+dimension       3
+boundary        p p p
+atom_style      atomic
+timestep        0.002
+
+# ---------- Lattice ----------
+# Compromise lattice constant between Cu (3.615 A) and Al (4.05 A)
+lattice         fcc 3.8
+
+# ---------- Box: 8x8x16 lattice units ----------
+region          box block 0 8 0 8 0 16
+create_box      2 box
+
+# ---------- Fill the whole box with type 1 (Cu) ----------
+create_atoms    1 box
+
+# ---------- Top half becomes Al (type 2) ----------
+# 7.9 instead of 8: the atomic plane at z = 8 belongs to the top half
+region          al_reg block INF INF INF INF 7.9 INF
+set             region al_reg type 2
+
+group           cu_group type 1
+group           al_group type 2
+
+# ---------- MEAM potential for Cu-Al ----------
+# Jelinek et al., Phys. Rev. B 85, 245102 (2012), file AlSiMgCuFe.meam from LAMMPS
+# elements in the library: AlS SiS MgS CuS FeS ; type 1 -> CuS, type 2 -> AlS
+pair_style      meam
+pair_coeff      * * library.meam AlS SiS MgS CuS FeS AlSiMgCuFe.meam CuS AlS
+# alternative (parameter file shipped with this tutorial, origin unknown):
+# pair_coeff    * * library.meam Cu Al CuAl.meam Cu Al
+
+neighbor        0.3 bin
+neigh_modify    delay 10
+
+# ---------- Thermodynamic output ----------
+thermo          1000
+thermo_style    custom step temp pe ke etotal press vol
+
+# ---------- Write energy + temperature + step to file ----------
+compute         mype all pe
+compute         mytemp all temp
+fix             myout all ave/time 1 1 100 c_mytemp c_mype file melt_bilayer_CuAl.txt
+
+# ---------- Separate energies of the Cu and Al halves (section 8.4) ----------
+compute         pe_cu cu_group pe/atom
+compute         sum_cu cu_group reduce sum c_pe_cu
+compute         pe_al al_group pe/atom
+compute         sum_al al_group reduce sum c_pe_al
+fix             out_sep all ave/time 100 1 100 c_mytemp c_sum_cu c_sum_al file melt_bilayer_sep.txt
+
+# ---------- Relaxation at 300 K (the box relaxes the misfit strain) ----------
+velocity        all create 300.0 12345 dist gaussian mom yes rot yes
+fix             npt_relax all npt temp 300.0 300.0 0.1 aniso 0.0 0.0 1.0
+run             100000
+unfix           npt_relax
+
+# ---------- Heating ----------
+fix             npt_heat all npt temp 300.0 2000.0 0.1 aniso 0.0 0.0 1.0
+run             500000
+unfix           npt_heat
+
+# ---------- Cooling ----------
+fix             npt_cool all npt temp 2000.0 300.0 0.1 aniso 0.0 0.0 1.0
+run             500000
+unfix           npt_cool
+
+write_data      final_bilayer_CuAl.data

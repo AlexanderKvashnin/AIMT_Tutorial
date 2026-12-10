@@ -1,0 +1,8 @@
+ &DOS
+    prefix  = 'C'
+    outdir  = './'
+    fildos  = 'C.dos.dat'   ! name of the text file with DOS
+    emin    = -30.0         ! energy window (eV)
+    emax    =  30.0
+    DeltaE  =  0.01         ! energy step (eV)
+ /

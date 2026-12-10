@@ -1,0 +1,46 @@
+# melt_nano_Cu.in - melting of a 5 nm Cu nanoparticle in vacuum (MEAM)
+units           metal
+dimension       3
+boundary        s s s
+atom_style      atomic
+timestep        0.002
+
+lattice         fcc 3.615
+region          box block 0 16 0 16 0 16
+create_box      1 box
+create_atoms    1 box
+
+# sphere of radius 25 A (diameter 5 nm) in the centre of the 16x16x16 box
+variable        radius equal 25.0
+variable        cx equal 28.92
+variable        cy equal 28.92
+variable        cz equal 28.92
+
+region          sphere sphere ${cx} ${cy} ${cz} ${radius} units box
+group           sphere_atoms region sphere
+group           outside_atoms subtract all sphere_atoms
+delete_atoms    group outside_atoms
+
+pair_style      meam
+pair_coeff      * * library.meam Cu Cu.meam Cu
+
+neighbor        0.3 bin
+neigh_modify    delay 10
+
+thermo          1000
+thermo_style    custom step temp pe ke etotal press vol
+
+compute         mype all pe
+compute         mytemp all temp
+fix             myout all ave/time 1 1 100 c_mytemp c_mype file melt_nano_Cu.txt
+
+velocity        all create 300.0 12345 dist gaussian mom yes rot yes
+fix             nvt_heat all nvt temp 300.0 1500.0 0.1
+run             400000
+unfix           nvt_heat
+
+fix             nvt_cool all nvt temp 1500.0 300.0 0.1
+run             400000
+unfix           nvt_cool
+
+write_data      final_nano_Cu.data

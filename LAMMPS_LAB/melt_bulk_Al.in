@@ -1,0 +1,38 @@
+# melt_bulk_Al.in - melting/crystallization hysteresis of bulk Al (MEAM)
+units           metal
+dimension       3
+boundary        p p p
+atom_style      atomic
+timestep        0.002
+
+lattice         fcc 4.05
+region          box block 0 8 0 8 0 8
+create_box      1 box
+create_atoms    1 box
+
+# Al: MEAM potential of Jelinek et al., Phys. Rev. B 85, 245102 (2012)
+# (the five elements AlS SiS MgS CuS FeS must be listed, type 1 -> AlS)
+pair_style      meam
+pair_coeff      * * library.meam AlS SiS MgS CuS FeS AlSiMgCuFe.meam AlS
+
+neighbor        0.3 bin
+neigh_modify    delay 10
+
+thermo          1000
+thermo_style    custom step temp pe ke etotal press vol
+
+compute         mype all pe
+compute         mytemp all temp
+fix             myout all ave/time 1 1 100 c_mytemp c_mype file melt_bulk_Al.txt
+
+# NPT at zero pressure: the box expands on heating and on melting
+velocity        all create 300.0 12345 dist gaussian mom yes rot yes
+fix             npt_heat all npt temp 300.0 2000.0 0.1 iso 0.0 0.0 1.0
+run             500000
+unfix           npt_heat
+
+fix             npt_cool all npt temp 2000.0 300.0 0.1 iso 0.0 0.0 1.0
+run             500000
+unfix           npt_cool
+
+write_data      final_bulk_Al.data

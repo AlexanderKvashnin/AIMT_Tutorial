@@ -1,0 +1,19 @@
+#!/bin/bash
+#SBATCH -J ph             # job name           (these #SBATCH lines are used only on a
+#SBATCH -o job.%j.out          # stdout file          cluster with the SLURM scheduler:
+#SBATCH -N 1                   # number of nodes      "sbatch job"; on your own computer
+#SBATCH -n 4                   # number of MPI tasks  just run "bash job")
+#SBATCH -t 02:00:00            # wall time (hh:mm:ss)
+
+# module load mpi/intel qe/7.6   # on a cluster: load MPI and Quantum ESPRESSO modules
+
+NP=${NP:-4}                     # number of CPU cores; change it or run "NP=2 bash job"
+RUN="mpirun -np $NP"            # use RUN="" to run in serial mode
+
+$RUN pw.x -in input.opt | tee output.opt   # 0) (optional) relaxation of the lattice
+$RUN pw.x -in input.scf | tee output.scf   # 1) scf
+$RUN ph.x -in ph.in     | tee ph.out       # 2) DFPT on a 2x2x2 q-grid -> GaAs.dyn*
+q2r.x     -in q2r.in    | tee q2r.out      # 3) force constants in real space -> GaAs.fc
+matdyn.x  -in matdyn.in.freq | tee matdyn.freq.out   # 4) phonon dispersion -> GaAs.freq.gp
+matdyn.x  -in matdyn.in.dos  | tee matdyn.dos.out    # 5) phonon DOS -> GaAs.dos
+python3 bands.py; python3 dos.py           # 6) plots

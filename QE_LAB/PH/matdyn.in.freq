@@ -1,0 +1,16 @@
+&INPUT
+  asr   = 'crystal'
+  flfrc = 'GaAs.fc'
+  flfrq = 'GaAs.freq'
+  flvec = 'GaAs.modes'
+!  loto_2d = .true.
+  q_in_band_form   = .true.   ! q-points below are the corners of the path
+  q_in_cryst_coord = .true.   ! ... given in crystal coordinates (units of b1, b2, b3)
+/
+6
+0.500 0.500 0.500   25 ! L
+0.000 0.000 0.000   30 ! G
+0.500 0.000 0.500   15 ! X
+0.500 0.250 0.750   10 ! W
+0.375 0.375 0.750   30 ! K
+0.000 0.000 0.000    1 ! G

@@ -1,0 +1,13 @@
+#!/bin/bash
+#SBATCH -J opt             # job name           (these #SBATCH lines are used only on a
+#SBATCH -o job.%j.out          # stdout file          cluster with the SLURM scheduler:
+#SBATCH -N 1                   # number of nodes      "sbatch job"; on your own computer
+#SBATCH -n 4                   # number of MPI tasks  just run "bash job")
+#SBATCH -t 02:00:00            # wall time (hh:mm:ss)
+
+# module load mpi/intel qe/7.6   # on a cluster: load MPI and Quantum ESPRESSO modules
+
+NP=${NP:-4}                     # number of CPU cores; change it or run "NP=2 bash job"
+RUN="mpirun -np $NP"            # use RUN="" to run in serial mode
+
+$RUN pw.x -in input.1.opt | tee output.opt
